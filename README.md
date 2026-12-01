@@ -18,4 +18,8 @@ QR codes for the landing-page URL (high error correction) are in [`assets/`](ass
 
 ## Code
 
-Paper-related code will be added to this repository.
+- [`presentation-aes2026/`](presentation-aes2026/): analysis code behind the AES 2026 talk "Predicting Seizure Control: The Role of Polygenic Risk Scores and ML in Clinical Management".
+- [`paper/`](paper/): code for the paper (to be added on submission; partly overlapping with the talk).
+
+This repository contains code only. It holds no patient data, and patient-level data cannot be shared.
+- Code in this repository is released under the [MIT License](LICENSE).

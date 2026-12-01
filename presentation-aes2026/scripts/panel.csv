@@ -1,0 +1,28 @@
+trait,group,accession,first_author,year,type,n_cases,n_controls,n_total,note
+multiple_sclerosis,autoimmune,GCST005531,Beecham/IMSGC,2013,binary,14498,24091,38589,ImmunoChip + GWAS meta; IMSGC 2019 discovery not in Catalog FTP
+rheumatoid_arthritis,autoimmune,GCST90132222,Ishigaki,2022,binary,22350,74823,97173,EUR subset
+SLE,autoimmune,GCST003156,Bentham,2015,binary,5201,9066,14267,
+type1_diabetes,autoimmune,GCST90014023,Chiou,2021,binary,18942,501638,520580,
+IBD,autoimmune,GCST004131,de Lange,2017,binary,25042,34915,59957,
+crohns,autoimmune,GCST004132,de Lange,2017,binary,12194,28072,40266,
+ulcerative_colitis,autoimmune,GCST004133,de Lange,2017,binary,12366,33609,45975,
+celiac,autoimmune,GCST000612,Dubois,2010,binary,4533,10750,15283,
+psoriasis,autoimmune,GCST90019016,Stuart,2021,binary,15967,28194,44161,
+ankylosing_spondylitis,autoimmune,GCST005529,Cortes,2013,binary,9069,13578,22647,ImmunoChip-only coverage; flag
+hypothyroidism,autoimmune,GCST90204167,Mathieu,2022,binary,51194,443383,494577,
+CRP,inflammation,GCST90029070,Said,2022,quantitative,,,575531,
+IL6,inflammation,GCST90012005,Folkersen,2020,quantitative,,,21758,SCALLOP pQTL
+IL18,inflammation,GCST90012024,Folkersen,2020,quantitative,,,21758,SCALLOP pQTL
+TNF,inflammation,GCST90274839,Zhao,2023,quantitative,,,11785,
+neutrophil_count,blood_cells,GCST90002398,Vuckovic,2020,quantitative,,,408112,
+lymphocyte_count,blood_cells,GCST90002388,Vuckovic,2020,quantitative,,,408112,
+monocyte_count,blood_cells,GCST90002393,Vuckovic,2020,quantitative,,,408112,
+eosinophil_count,blood_cells,GCST90002381,Vuckovic,2020,quantitative,,,408112,
+alzheimers,innate_microglia,GCST90027158,Bellenguez,2022,binary,111326,677663,788989,incl. proxy cases; microglia partition derived from this score
+sTREM2_serum,innate_microglia,GCST90089111,Gudjonsson,2022,quantitative,,,5367,small N; AGES
+asthma,allergic,GCST010043,Han,2020,binary,84492,437036,521528,
+atopic_dermatitis,allergic,GCST90244787,Budu-Aggrey,2023,binary,60653,804329,864982,
+covid19_hospitalised,infection,GCST90134600,HGI,2022,binary,17992,1810493,1828485,B2 hospitalised vs population; EUR counts from the Catalog; per-SNP effective N used
+GGE,control_positive,GCST90271612,ILAE,2023,binary,6952,42436,49388,validation gate against the corrected manuscript score
+height,control_negative,GCST90245992,Yengo,2022,quantitative,,,1597374,EUR
+multiple_sclerosis_gw,autoimmune,GCST001198,Sawcer/IMSGC,2011,binary,9772,16849,26621,genome-wide 2011 GWAS (Beecham 2013 is ImmunoChip-only); the denser of the two is used

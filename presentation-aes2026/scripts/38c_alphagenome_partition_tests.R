@@ -1,0 +1,66 @@
+# Outcome tests for the AlphaGenome variant-effect partition of the neutrophil-count PRS.
+options(bigstatsr.check.parallel.blas = FALSE); suppressPackageStartupMessages({library(data.table); library(survival); library(bigsnpr); library(jsonlite)}); set.seed(38)
+G <- "/path/to/project/genetic_data"; DER <- file.path(G, "derived/immune_prs"); PW <- file.path(DER, "pathway"); TR <- file.path(G, "derived/prs_corrected/trajectory"); OUT <- "/path/to/project/outputs/immune_prs"
+log <- file(file.path(OUT, "38c_log.txt"), "w"); L <- function(...) { s <- paste0(...); cat(s, "\n"); writeLines(s, log); flush(log) }
+L("=== 38c: AlphaGenome variant-effect partition tests (Model B v2; occupancy); circular-shift null within the universe ===")
+ws <- fread(file.path(PW, "weight_snps.tsv"), colClasses = list(character = c("rsid", "chr", "a1_bim", "a2", "a0", "a1_w"))); fam <- fread(paste0(file.path(DER, "target/target_hm3plus"), ".fam"), header = FALSE, colClasses = "character")
+key <- fread(file.path(G, "derived/stage2_corrected/g3/cohort_key.tsv"), colClasses = "character"); S <- fread(file = file.path(DER, "scores_matrix.csv"), colClasses = list(character = "record_id"))
+fam$record_id <- key$record_id[match(fam$V2, key$iid)]; rows <- which(fam$record_id %in% S$record_id); L("target samples ", nrow(fam), "; in EUR analysis set ", length(rows))
+CACHE <- "/path/to/scratch/immune_prs_loco/neutrophil_C.rds"; stopifnot(file.exists(CACHE)); C <- readRDS(CACHE); tot <- rowSums(C); L("contribution matrix loaded from cache: ", nrow(C), " x ", ncol(C))
+# ---- outcome data -------------------------------------------------------------------------------------------------------------------
+rid <- fam$record_id[rows]; cp <- fread(file.path(TR, "modelB_counting_process_v2.csv"), colClasses = list(character = "record_id"))[dr == 1]; cb <- cp[, .(record_id, start, stop, event, surg_tv, onset_young, PC1, PC2)][record_id %in% rid]
+source("/path/to/project/analyses/corrected_prs/313_hmm2_lib.R"); pat <- fread(file.path(TR, "patient.csv"), colClasses = list(character = "record_id")); panel <- fread(file.path(TR, "panel_long.csv"), colClasses = list(character = "record_id"))
+pat <- pat[parse_fail == 0 & !is.na(prs_z) & ilae3_overlap == 0 & n_usable >= 2]; pat$dr <- as.integer(pat$severity4 %in% 3:4); for (v in c("PC1", "PC2")) pat[[v]] <- (pat[[v]] - mean(pat[[v]], na.rm = TRUE)) / sd(pat[[v]], na.rm = TRUE)
+pat$surg_year <- pat$surgery_year_extractor; pat$res_flag <- as.integer(pat$resection_ref == 1); pat$res_flag[is.na(pat$res_flag)] <- 0
+ob <- merge(panel[record_id %in% pat$record_id], pat[, .(record_id, dr, PC1, PC2, surg_year, res_flag)], by = "record_id")[order(record_id, t_years)]; ob$year <- as.numeric(substr(ob$note_date, 1, 4)) + (as.numeric(substr(ob$note_date, 6, 7)) - 0.5) / 12
+ob$surg_tv <- ifelse(!is.na(ob$surg_year), as.integer(ob$year >= ob$surg_year + 0.5), ob$res_flag); ob$y <- ifelse(ob$state == "S", 1L, ifelse(ob$state == "O", 2L, 0L)); ob <- ob[!duplicated(ob[, .(record_id, t_years)])]
+D <- hmm2_prepare(ob, ob$record_id, ob$t_years, ob$y, X = as.data.frame(ob[, .(dr, PC1, PC2, surg_tv)])); f <- hmm2_fit(D, c("dr", "PC1", "PC2", "surg_tv"), fix_e = c(0, 0)); oc <- hmm2_occupancy(f$est, D, f$emax, c(0, 0))
+occ <- data.table(record_id = unique(ob$record_id)[oc$pid], frac_O = oc$frac_O, fu = oc$fu); occ <- merge(occ, pat[, .(record_id, dr, PC1, PC2)], by = "record_id")[record_id %in% rid]
+mb <- match(cb$record_id, rid); mo <- match(occ$record_id, rid)
+zB <- function(sc) { z <- as.numeric(scale(sc)); m <- coxph(Surv(start, stop, event) ~ zb + onset_young + PC1 + PC2 + surg_tv + cluster(record_id), data = cbind(cb, zb = z[mb])); co <- summary(m)$coefficients["zb", ]; c(est = unname(co["coef"]), se = unname(co["robust se"]), z = unname(co["z"]), p = unname(co["Pr(>|z|)"])) }
+zO <- function(sc) { z <- as.numeric(scale(sc)); m <- glm(frac_O ~ zo + PC1 + PC2 + dr, data = cbind(occ, zo = z[mo]), family = quasibinomial(), weights = fu); co <- summary(m)$coefficients["zo", ]; c(est = unname(co[1]), se = unname(co[2]), z = unname(co[3]), p = unname(co[4])) }
+zB2 <- function(sc, comp) { z <- as.numeric(scale(sc)); zc <- as.numeric(scale(comp)); m <- coxph(Surv(start, stop, event) ~ zb + zc + onset_young + PC1 + PC2 + surg_tv + cluster(record_id), data = cbind(cb, zb = z[mb], zc = zc[mb])); co <- summary(m)$coefficients["zb", ]; c(est = unname(co["coef"]), se = unname(co["robust se"]), z = unname(co["z"]), p = unname(co["Pr(>|z|)"])) }
+zO2 <- function(sc, comp) { z <- as.numeric(scale(sc)); zc <- as.numeric(scale(comp)); m <- glm(frac_O ~ zo + zc + PC1 + PC2 + dr, data = cbind(occ, zo = z[mo], zc = zc[mo]), family = quasibinomial(), weights = fu); co <- summary(m)$coefficients["zo", ]; c(est = unname(co[1]), se = unname(co[2]), z = unname(co[3]), p = unname(co[4])) }
+fmt <- function(lab, r, eff = "HR") sprintf("%-46s %s %.2f (%.2f-%.2f) z %+.2f p %.4f", lab, eff, exp(r["est"]), exp(r["est"] - 1.96 * r["se"]), exp(r["est"] + 1.96 * r["se"]), r["z"], r["p"])
+# ---- universe and sets ----------------------------------------------------------------------------------------------------------------
+ws$mhc <- as.logical(ws$mhc); s_nomhc <- tot - rowSums(C[, which(ws$mhc)]); E <- fread(file.path(DER, "alphagenome/snp_effects.tsv"))[order(snp_idx)]; E <- E[!is.na(E_hist_neut) & !is.na(E_hist_cmp)]
+Cu <- C[, E$snp_idx + 1]; rm(C); invisible(gc()); s_univ <- rowSums(Cu); s_rest <- s_nomhc - s_univ; N <- nrow(E); NS <- 1000
+L(sprintf("universe: %d scored SNPs; share of non-MHC score variance %.3f; r with non-MHC score %.3f", N, var(s_univ) / var(s_nomhc), cor(s_univ, s_nomhc)))
+L("non-MHC full score: ", fmt("Model B", zB(s_nomhc)), " | ", fmt("occupancy", zO(s_nomhc), "OR"), "; n Model B ", length(unique(cb$record_id)), " events ", sum(cb$event), "; occupancy n ", nrow(occ))
+L("universe (scored)  : ", fmt("Model B", zB(s_univ)), " | ", fmt("occupancy", zO(s_univ), "OR")); L("unscored remainder : ", fmt("Model B", zB(s_rest)), " | ", fmt("occupancy", zO(s_rest), "OR"))
+L("universe given remainder: ", fmt("Model B", zB2(s_univ, s_rest)), " | ", fmt("occupancy", zO2(s_univ, s_rest), "OR")); L("remainder given universe: ", fmt("Model B", zB2(s_rest, s_univ)), " | ", fmt("occupancy", zO2(s_rest, s_univ), "OR"))
+act <- function(x, q = .75) x >= quantile(x, q, na.rm = TRUE) & !is.na(x); sets <- list(); famv <- c(); add <- function(nm, v, f) { sets[[nm]] <<- as.numeric(v); famv[nm] <<- f }
+n <- act(E$E_hist_neut); p <- act(E$E_hist_cmp); add("Neut_only", n & !p, "primary"); add("Prog_only", p & !n, "primary"); add("Both", n & p, "primary"); add("Neither", !n & !p, "reference")
+n9 <- act(E$E_hist_neut, .9); p9 <- act(E$E_hist_cmp, .9); add("Neut_only_decile", n9 & !p9, "secondary (a)"); add("Prog_only_decile", p9 & !n9, "secondary (a)"); add("Both_decile", n9 & p9, "secondary (a)")
+na <- act(E$E_all_neut); pa <- act(E$E_all_prog); add("Neut_only_alltracks", na & !pa, "secondary (b)"); add("Prog_only_alltracks", pa & !na, "secondary (b)"); add("Both_alltracks", na & pa, "secondary (b)")
+for (k in c("mono", "lymph", "k562", "hep")) add(paste0("Control_", k, "_only"), act(E[[paste0("E_hist_", k)]]) & !n & !p, "secondary (c) control")
+sp <- E$E_hist_neut - E$E_hist_cmp; add("Specificity_neut_top_quintile", sp >= quantile(sp, .8), "secondary (d)"); add("Specificity_prog_top_quintile", sp <= quantile(sp, .2), "secondary (d)")
+add("Generic_top_quartile", act(E$E_generic), "secondary (e)"); add("Generic_bottom_half", E$E_generic < median(E$E_generic), "secondary (e)")
+V <- do.call(cbind, sets); SS <- Cu %*% V; colnames(SS) <- names(sets); L("\nset sizes: ", paste(sprintf("%s %d", names(sets), as.integer(colSums(V))), collapse = "; "))
+# cross-tabulation with the § 35 peak-overlap classes
+ch <- fromJSON(file.path(PW, "chromatin_set_snps.json")); c35 <- rep("Neither", N); for (nm in c("Prog_only", "Neut_only", "Both_prog_and_neut")) c35[E$snp_idx %in% ch[[nm]]] <- nm
+ag <- ifelse(n & p, "Both", ifelse(n, "Neut_only", ifelse(p, "Prog_only", "Neither"))); L("\ncross-tabulation, AlphaGenome primary set (rows) x § 35 peak-overlap class (columns):"); tb <- table(ag, c35); for (ln in capture.output(print(tb))) L(ln); L("row proportions:"); for (ln in capture.output(print(round(prop.table(tb, 1), 3)))) L(ln)
+L(sprintf("median E by § 35 class: neutrophil %s | CMP %s", paste(sprintf("%s %.3f", names(tapply(E$E_hist_neut, c35, median)), tapply(E$E_hist_neut, c35, median)), collapse = ", "), paste(sprintf("%s %.3f", names(tapply(E$E_hist_cmp, c35, median)), tapply(E$E_hist_cmp, c35, median)), collapse = ", ")))
+# ---- tests --------------------------------------------------------------------------------------------------------------------------
+obs <- lapply(names(sets), function(nm) list(B = zB(SS[, nm]), O = zO(SS[, nm]))); names(obs) <- names(sets)
+nzB <- nzO <- matrix(NA, NS, length(sets), dimnames = list(NULL, names(sets))); offs <- sample.int(N - 1, NS)
+for (d in seq_len(NS)) { o <- offs[d]; Sd <- Cu %*% V[c((N - o + 1):N, 1:(N - o)), , drop = FALSE]; for (j in seq_along(sets)) { nzB[d, j] <- zB(Sd[, j])["z"]; nzO[d, j] <- zO(Sd[, j])["z"] }; if (d %% 100 == 0) L("   null draw ", d, " of ", NS, " at ", format(Sys.time(), "%H:%M:%S")) }
+fwrite(rbind(data.table(outcome = "B", nzB), data.table(outcome = "O", nzO)), file.path(OUT, "38c_null_z.csv"))
+res <- rbindlist(lapply(names(sets), function(nm) { s <- SS[, nm]; cp <- s_nomhc - s; rB <- obs[[nm]]$B; rO <- obs[[nm]]$O; gB <- zB2(s, cp); gO <- zO2(s, cp)
+  pB <- (sum(nzB[, nm] >= rB["z"]) + 1) / (NS + 1); pO <- (sum(nzO[, nm] >= rO["z"]) + 1) / (NS + 1); pB2 <- (sum(abs(nzB[, nm] - mean(nzB[, nm])) >= abs(rB["z"] - mean(nzB[, nm]))) + 1) / (NS + 1); pO2 <- (sum(abs(nzO[, nm] - mean(nzO[, nm])) >= abs(rO["z"] - mean(nzO[, nm]))) + 1) / (NS + 1)
+  L(sprintf("\n-- %s [%s] SNPs %d (%.1f%% of universe), share of non-MHC score variance %.3f, r2 with non-MHC score %.3f", nm, famv[nm], as.integer(sum(sets[[nm]])), 100 * mean(sets[[nm]]), var(s) / var(s_nomhc), cor(s, s_nomhc)^2))
+  L("   ", fmt("in-set alone, Model B", rB)); L("   ", fmt("in-set given rest of score, Model B", gB)); L("   ", fmt("in-set alone, occupancy", rO, "OR")); L("   ", fmt("in-set given rest of score, occupancy", gO, "OR"))
+  L(sprintf("   circular-shift null (%d): Model B z %+.2f, null mean %+.2f sd %.2f, p one-sided %.4f, two-sided about null mean %.4f | occupancy z %+.2f, null mean %+.2f sd %.2f, p one-sided %.4f, two-sided %.4f", NS, rB["z"], mean(nzB[, nm]), sd(nzB[, nm]), pB, pB2, rO["z"], mean(nzO[, nm]), sd(nzO[, nm]), pO, pO2))
+  data.table(set = nm, family = famv[nm], n_snps = sum(sets[[nm]]), pct_universe = 100 * mean(sets[[nm]]), var_share = var(s) / var(s_nomhc), r2_full = cor(s, s_nomhc)^2, hr_in = exp(rB["est"]), hr_lo = exp(rB["est"] - 1.96 * rB["se"]), hr_hi = exp(rB["est"] + 1.96 * rB["se"]), p_in = rB["p"], z_in = rB["z"], hr_in_given_rest = exp(gB["est"]), p_in_given_rest = gB["p"],
+             or_in = exp(rO["est"]), or_lo = exp(rO["est"] - 1.96 * rO["se"]), or_hi = exp(rO["est"] + 1.96 * rO["se"]), p_occ_in = rO["p"], z_occ_in = rO["z"], or_in_given_rest = exp(gO["est"]), p_occ_in_given_rest = gO["p"], p_shift_B = pB, p_shift_B_2s = pB2, p_shift_O = pO, p_shift_O_2s = pO2) }))
+fwrite(res, file.path(OUT, "38c_partition.csv"))
+# ---- joint models -------------------------------------------------------------------------------------------------------------------
+J <- c("Prog_only", "Neut_only", "Both", "Neither"); wald <- function(b, Vc, Cm) { d <- Cm %*% b; q <- as.numeric(t(d) %*% solve(Cm %*% Vc %*% t(Cm)) %*% d); c(chisq = q, df = nrow(Cm), p = pchisq(q, nrow(Cm), lower.tail = FALSE)) }
+for (sc in c("per SD of each score", "common scale (units of the non-MHC full-score SD)")) { X <- cbind(SS[, J], s_rest); X <- if (sc == "per SD of each score") scale(X) else X / sd(s_nomhc); colnames(X) <- c("prog", "neut", "both", "neither", "unscored")
+  mB <- coxph(Surv(start, stop, event) ~ prog + neut + both + neither + unscored + onset_young + PC1 + PC2 + surg_tv + cluster(record_id), data = cbind(cb, X[mb, ])); mO <- glm(frac_O ~ prog + neut + both + neither + unscored + PC1 + PC2 + dr, data = cbind(occ, X[mo, ]), family = quasibinomial(), weights = fu)
+  L("\n-- joint model, ", sc); for (k in 1:5) { nmk <- colnames(X)[k]; a <- summary(mB)$coefficients[nmk, ]; b <- summary(mO)$coefficients[nmk, ]
+    L(sprintf("   %-8s Model B HR %.2f (%.2f-%.2f) p %.4f | occupancy OR %.2f (%.2f-%.2f) p %.4f", nmk, exp(a["coef"]), exp(a["coef"] - 1.96 * a["robust se"]), exp(a["coef"] + 1.96 * a["robust se"]), a["Pr(>|z|)"], exp(b[1]), exp(b[1] - 1.96 * b[2]), exp(b[1] + 1.96 * b[2]), b[4])) }
+  if (sc != "per SD of each score") { bB <- coef(mB)[1:4]; vB <- vcov(mB)[1:4, 1:4]; bO <- coef(mO)[2:5]; vO <- vcov(mO)[2:5, 2:5]; c1 <- matrix(c(-1, 1, 0, 0), 1); c3 <- rbind(c(1, -1, 0, 0), c(1, 0, -1, 0), c(1, 0, 0, -1))
+    w1 <- wald(bB, vB, c1); w3 <- wald(bB, vB, c3); x1 <- wald(bO, vO, c1); x3 <- wald(bO, vO, c3)
+    L(sprintf("   Wald Neut_only = Prog_only: Model B chi2 %.2f p %.4f | occupancy chi2 %.2f p %.4f;  homogeneity of the 4 set coefficients (3 df): Model B chi2 %.2f p %.4f | occupancy chi2 %.2f p %.4f", w1["chisq"], w1["p"], x1["chisq"], x1["p"], w3["chisq"], w3["p"], x3["chisq"], x3["p"])) } }
+close(log)

@@ -1,0 +1,20 @@
+"""Figure for the neutrophil-count PRS gene-set partition (16b)."""
+import pathlib, pandas as pd, matplotlib
+matplotlib.use("Agg"); import matplotlib.pyplot as plt
+plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 7.5, "axes.spines.top": False, "axes.spines.right": False, "pdf.fonttype": 42})
+R = pd.read_csv("/path/to/project/outputs/immune_prs/16b_partition.csv"); FIG = pathlib.Path("/path/to/project/outputs/figures")
+LAB = {"Granulopoiesis": "Myeloid leukocyte differentiation (GO)", "NeutrophilMigration": "Neutrophil migration (GO)", "NeutrophilDegranulation": "Neutrophil degranulation (Reactome)", "IL1_Inflammasome": "IL-1 family signalling (Reactome)", "TLR_cascades": "Toll-like receptor cascades (Reactome)", "Complement": "Complement cascade (Reactome)", "LeukocyteTransendothelial": "Leukocyte transendothelial migration (KEGG)", "ROS_biosynthesis": "ROS biosynthesis (GO)", "MicrogliaComplement_275": "Microglia / complement (curated, 275)", "Innate_275": "Innate / inflammasome (curated, 275)", "BBB_275": "Blood-brain barrier (curated, 275)", "HSC_differentiation": "HSC differentiation (GO)", "GranulocyteChemotaxis": "Granulocyte chemotaxis (GO)", "IL6_production": "IL-6 production (GO)", "TNF_signaling": "TNF signalling (Reactome)", "Tissue_brainExpressed": "Brain-expressed genes (GTEx, 51 % of SNPs)", "Tissue_bloodOnly": "Blood-only genes (GTEx)"}
+order = list(R[R.family == "primary"].set) + list(R[R.family == "secondary"].set) + list(R[R.family == "tissue"].set); R = R.set_index("set").loc[order].reset_index(); n = len(R)
+fig, axes = plt.subplots(1, 2, figsize=(8.8, 0.3 * n + 1.5), sharey=True, gridspec_kw=dict(left=0.36, right=0.98, top=0.86, bottom=0.12, wspace=0.1))
+for ax, (eff, lo_, hi_, pc, comp, title, xl) in zip(axes, [("hr_in", None, None, "p_comp_modelB", "hr_comp", "Model B relapse hazard (DR, n 105)", "in-set HR per SD"), ("or_occ_in", None, None, "p_comp_occ", "or_occ_comp", "Fraction of follow-up ongoing (all, n 207)", "in-set OR per SD")]):
+    for i, r in R.iterrows():
+        y = n - 1 - i; se = abs((pd.np.log(r[eff]) if hasattr(pd, "np") else __import__("numpy").log(r[eff])) / (r["z_in"] if eff == "hr_in" else r["z_occ_in"])) if (r["z_in"] if eff == "hr_in" else r["z_occ_in"]) != 0 else 0
+        import numpy as np; est = np.log(r[eff]); lo, hi = np.exp(est - 1.96 * se), np.exp(est + 1.96 * se); sig = (not pd.isna(r[pc])) and r[pc] < .05
+        ax.plot([lo, hi], [y, y], color="#2171b5", lw=1); ax.plot(r[eff], y, "o", mfc="#2171b5" if sig else "white", mec="#2171b5", ms=3.6, mew=0.9); ax.plot(r[comp], y, "|", color="#999", ms=7, mew=1.2)
+        if r.family == "tissue" and i == n - 2: ax.axhline(y + 0.5, color="#ccc", lw=0.6)
+        if r.family == "secondary" and R.family[i - 1] == "primary": ax.axhline(y + 0.5, color="#ccc", lw=0.6)
+    ax.set_xscale("log"); ax.set_xlim(0.7, 1.7); ax.set_xticks([0.7, 0.85, 1, 1.2, 1.4, 1.6]); ax.set_xticklabels(["0.7", "0.85", "1", "1.2", "1.4", "1.6"]); ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); ax.axvline(1, ls=":", color="#777", lw=0.7); ax.set_xlabel(xl); ax.set_title(title, loc="left", fontsize=8, weight="bold"); ax.set_ylim(-0.6, n - 0.4)
+axes[0].set_yticks(range(n)); axes[0].set_yticklabels([LAB.get(s, s) for s in R.set[::-1]], fontsize=6.8); axes[0].spines["left"].set_visible(False); axes[0].tick_params(axis="y", length=0)
+h = [plt.Line2D([], [], color="#2171b5", marker="o", mfc="white", ls="-", ms=3.6, label="in-set score (open: competitive p >= .05)"), plt.Line2D([], [], color="#999", marker="|", ls="", ms=7, mew=1.2, label="complement (full score minus MHC minus set)")]
+fig.legend(handles=h, loc="upper left", bbox_to_anchor=(0.36, 0.97), ncol=2, frameon=False, fontsize=7); fig.suptitle("Neutrophil-count PRS: gene-set partition (16b)", x=0.36, ha="left", y=0.995, fontsize=9, weight="bold")
+fig.savefig(FIG / "fig_immune_neutrophil_partition.png", dpi=300); fig.savefig(FIG / "fig_immune_neutrophil_partition.pdf"); print("written")

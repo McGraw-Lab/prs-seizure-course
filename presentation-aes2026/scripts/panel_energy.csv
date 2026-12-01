@@ -1,0 +1,13 @@
+trait,group,accession,first_author,year,type,n_cases,n_controls,n_total,note
+mtDNA_CN_adj,mitochondrial,GCST90268497,Gupta,2023,quantitative,,,163372,WGS-based; adjusted for blood-cell composition; UKB multi-ancestry (96% EUR); check allele orientation (author correction)
+mtDNA_CN_array,mitochondrial,GCST90026372,Chong,2022,quantitative,,,383476,array-intensity based; comparator expected to carry blood-cell-composition signal
+fasting_glucose,fuel_supply,GCST90002232,Chen/MAGIC,2021,quantitative,,,200622,EUR
+fasting_insulin,fuel_supply,GCST90002238,Chen/MAGIC,2021,quantitative,,,151013,EUR; BMI-adjusted
+HbA1c,fuel_supply,GCST90002244,Chen/MAGIC,2021,quantitative,,,146806,EUR
+lactate,metabolite,GCST90301990,Karjalainen,2024,quantitative,,,136016,NMR; multi-ancestry (88% EUR)
+pyruvate,metabolite,GCST90302073,Karjalainen,2024,quantitative,,,113973,NMR; multi-ancestry (90% EUR)
+citrate,metabolite,GCST90301949,Karjalainen,2024,quantitative,,,83416,NMR; multi-ancestry (86% EUR)
+hydroxybutyrate,metabolite,GCST90301948,Karjalainen,2024,quantitative,,,83416,3-hydroxybutyrate (ketone body); NMR; multi-ancestry (86% EUR)
+GDF15,mito_stress_marker,GCST90011998,Folkersen,2020,quantitative,,,21758,SCALLOP pQTL; cis-dominated
+FGF21,mito_stress_marker,GCST90274788,Zhao,2023,quantitative,,,14743,SCALLOP pQTL
+platelet_count,blood_cells,GCST90002402,Vuckovic,2020,quantitative,,,408112,for the mtDNA copy-number follow-up
