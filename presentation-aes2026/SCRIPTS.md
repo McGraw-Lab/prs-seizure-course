@@ -154,6 +154,16 @@ Scripts are numbered in the order they were written. Each script is described in
 | [`76_calibration_and_2y_probability.R`](scripts/76_calibration_and_2y_probability.R) | (A) calibration of the from-entry Cox test for 12- and 24-month seizure freedom. |
 | [`77_cohort_mix.py`](scripts/77_cohort_mix.py) | Patient mix of the 307-patient analysis set for one talk slide. |
 
+## 92–96: Antiseizure-medication count as a time-varying covariate; concordance with the count; talk figure of categories and dynamics
+
+| Script | Purpose |
+|---|---|
+| [`92_asm_timevarying_both_models.R`](scripts/92_asm_timevarying_both_models.R) | Strict ASM count as a time-varying covariate in the recurrent-event Cox model and the two-state Markov model, in all patients, drug-resistant patients and not-drug-resistant patients. |
+| [`92b_fig_asm_timevarying.py`](scripts/92b_fig_asm_timevarying.py) | One-slide figure for the time-varying ASM count analysis. |
+| [`92c_efig_asm_timevarying.py`](scripts/92c_efig_asm_timevarying.py) | Portrait version of the time-varying ASM count figure, for the manuscript supplement. |
+| [`94_fig_categories_dynamics.py`](scripts/94_fig_categories_dynamics.py) | Talk figure with synthetic patients: clinical category over time beside two measures of seizure dynamics. |
+| [`96_cindex_asm.R`](scripts/96_cindex_asm.R) | C index with the strict ASM count added to the clinical model, with and without the neutrophil-count PRS. |
+
 ## 80: Talk utilities
 
 | Script | Purpose |
