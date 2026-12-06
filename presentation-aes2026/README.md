@@ -24,6 +24,11 @@ Code behind the talk "Predicting Seizure Control: The Role of Polygenic Risk Sco
 | C index with and without the neutrophil-count score | `70_cindex_gain.R`, `70a`, `70b` |
 | Calibration by third of the score; decision curves | `60_calibration_decision_curve.R`, `60a` |
 | 24-month window, panel-null calibration, 2-year seizure freedom by third | `75`, `76` |
+| From clinic note to model input; sensitivity to frequent seizures and inferred dates | `103a`–`104b`, `113b` |
+| Model-implied relapse and remission curves; long-run odds of ongoing seizures | `123a`, `123b`, `124a`, `124b` |
+| Undocumented seizures between visits: censoring and simulated seizure diary | `127b`, `129b`, `131a`–`131c` |
+| Prediction of 1 year of seizure freedom; SHAP values | `136b`, `139b`, `142b` |
+| Poster 3.243 figures | `146_poster_figures_aes2026_v2.py` |
 
 See [`SCRIPTS.md`](SCRIPTS.md) for everything else.
 

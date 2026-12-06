@@ -164,6 +164,101 @@ Scripts are numbered in the order they were written. Each script is described in
 | [`94_fig_categories_dynamics.py`](scripts/94_fig_categories_dynamics.py) | Talk figure with synthetic patients: clinical category over time beside two measures of seizure dynamics. |
 | [`96_cindex_asm.R`](scripts/96_cindex_asm.R) | C index with the strict ASM count added to the clinical model, with and without the neutrophil-count PRS. |
 
+## 103–106: Audit of the path from clinic note to model input; sensitivity to frequent seizures and inferred dates
+
+| Script | Purpose |
+|---|---|
+| [`103a_audit_extraction_records.py`](scripts/103a_audit_extraction_records.py) | Audit of the per-note extraction as it feeds the models. |
+| [`103b_audit_model_inputs.py`](scripts/103b_audit_model_inputs.py) | Audit of how panel rows become model inputs. |
+| [`103c_audit_frequency_dates.py`](scripts/103c_audit_frequency_dates.py) | Audit of frequency categories and last-seizure dates in the extracted records. |
+| [`103d_audit_date_stated_vs_inferred.py`](scripts/103d_audit_date_stated_vs_inferred.py) | Is the last-seizure date stated in the note or inferred by the model (for example from a frequency)? Proxy. |
+| [`104a_frequency_flags_stated_dates.py`](scripts/104a_frequency_flags_stated_dates.py) | Inputs for the sensitivity analyses of the relapse model: frequency flags per patient and stated-date flags per note-day. |
+| [`104b_relapse_sensitivity_frequency.R`](scripts/104b_relapse_sensitivity_frequency.R) | Pre-specified sensitivity analyses of the relapse model to frequent seizures and inferred dates. |
+| [`106a_fig_sensitivity_frequency.py`](scripts/106a_fig_sensitivity_frequency.py) | Forest figure of the sensitivity analyses to frequent seizures and inferred dates. |
+
+## 107–115: Frequency at the index visit, emulation analyses, visit windows and visit spacing
+
+| Script | Purpose |
+|---|---|
+| [`107a_index_visit_frequency.py`](scripts/107a_index_visit_frequency.py) | Frequency category per note-day (highest among epileptic records) for the trial emulation. |
+| [`107b_trial_emulation.R`](scripts/107b_trial_emulation.R) | Trial emulation in the discovery cohort. |
+| [`108b_trial_emulation_seizure_free.R`](scripts/108b_trial_emulation_seizure_free.R) | Trial emulation from a seizure-free index visit. |
+| [`109b_recurrent_event_emulation.R`](scripts/109b_recurrent_event_emulation.R) | Recurrent-event emulation and plasmode trial simulation. |
+| [`110a_fig_trial_emulation.py`](scripts/110a_fig_trial_emulation.py) | Figure for a back-up slide of the trial-emulation and simulation results. |
+| [`111a_numeric_rates.py`](scripts/111a_numeric_rates.py) | Numeric seizure rate per note-day (highest among epileptic records with a numeric reported frequency), seizures per 28 days, for the frequency-change analysis. |
+| [`111b_windows_and_frequency_change.R`](scripts/111b_windows_and_frequency_change.R) | Relapse hazard by time since the last seizure (Part A) and change in seizure frequency from a baseline visit (Part B). |
+| [`112a_fig_windows_frequency_change.py`](scripts/112a_fig_windows_frequency_change.py) | Figure for a back-up slide on relapse hazard by time since the last seizure and change in seizure frequency. |
+| [`113b_relapse_drop_frequent_windows.R`](scripts/113b_relapse_drop_frequent_windows.R) | Relapse-model sensitivity: remove person-time (and relapses) between consecutive determinable visits that both show ongoing, frequent seizures. |
+| [`114a_fig_relapse_visit_spacing.py`](scripts/114a_fig_relapse_visit_spacing.py) | Figures on the sensitivity of the relapse model to frequent seizures, visit spacing and inferred dates. |
+| [`115b_within_frequent_seizure_patients.R`](scripts/115b_within_frequent_seizure_patients.R) | Primary relapse and time-ongoing models within patients with frequent seizures. |
+
+## 116–120: Epilepsy duration and age in the relapse and visit-state models
+
+| Script | Purpose |
+|---|---|
+| [`116b_duration_in_dynamic_models.R`](scripts/116b_duration_in_dynamic_models.R) | Duration of epilepsy and duration of uncontrolled seizures in the dynamic models. |
+| [`117b_age_at_entry_sensitivity.R`](scripts/117b_age_at_entry_sensitivity.R) | Age at the first determinable visit as a sensitivity covariate in the four primary cells. |
+| [`118a_fig_duration_dynamic_models.py`](scripts/118a_fig_duration_dynamic_models.py) | Figure for a back-up slide on duration of epilepsy / uncontrolled seizures in the dynamic models. |
+| [`119b_age_time_varying.R`](scripts/119b_age_time_varying.R) | Age at entry versus current age versus (age at entry + time since entry) in the relapse Cox model and the Markov panel model. |
+| [`120a_fig_age_time_varying.py`](scripts/120a_fig_age_time_varying.py) | Figure for a back-up slide on age at entry versus current age versus time since entry. |
+
+## 121–132: Model-implied curves for the visit-state and relapse models; undocumented seizures between visits and the bracket
+
+| Script | Purpose |
+|---|---|
+| [`121a_fig_markov_merged.py`](scripts/121a_fig_markov_merged.py) | One figure for the merged two-state Markov slide of the AES deck. |
+| [`121b_markov_curves_all_patients.R`](scripts/121b_markov_curves_all_patients.R) | Curves for the merged Markov slide of the AES deck. |
+| [`122a_fig_progenitor_forest.py`](scripts/122a_fig_progenitor_forest.py) | Compact forest for the combined 'measured counts and progenitor regions' slide of AES deck v32. |
+| [`123a_fig_markov_merged_v2.py`](scripts/123a_fig_markov_merged_v2.py) | Figure for the reworked slide 18 of AES deck v33. |
+| [`123b_markov_curves_dr_levels.R`](scripts/123b_markov_curves_dr_levels.R) | Data for the reworked slide 18 of AES deck v33. |
+| [`124a_fig_cox_merged.py`](scripts/124a_fig_cox_merged.py) | Figure for the reworked slide 17 of AES deck v34, in the style of slide 18 (123a). |
+| [`124b_cox_curves.R`](scripts/124b_cox_curves.R) | Curves and hazard ratios for the reworked slide 17 of AES deck v34. |
+| [`125a_fig_cox_merged_frequency.py`](scripts/125a_fig_cox_merged_frequency.py) | Copy of 124a for the slide that follows slide 17 in AES deck v35. |
+| [`125b_cox_curves_frequency_exclusion.R`](scripts/125b_cox_curves_frequency_exclusion.R) | Cox models of 124b after excluding patients with frequent seizures. |
+| [`126a_fig_cox_merged_excl_weekly.py`](scripts/126a_fig_cox_merged_excl_weekly.py) | Copy of 124a for slide 18 of AES deck v36. |
+| [`126b_cox_curves_excl_weekly.R`](scripts/126b_cox_curves_excl_weekly.R) | Cox models of 124b after excluding patients with a seizure-frequency category of weekly or daily at any note-day. |
+| [`127b_undocumented_seizures.R`](scripts/127b_undocumented_seizures.R) | Undocumented seizures between visits. |
+| [`128a_fig_undocumented_seizures.py`](scripts/128a_fig_undocumented_seizures.py) | Pictorial figure for the undocumented-seizures slide of AES deck v37. |
+| [`129b_rate_under_censoring.R`](scripts/129b_rate_under_censoring.R) | Seizure-rate models. |
+| [`130a_fig_undocumented_seizures_v2.py`](scripts/130a_fig_undocumented_seizures_v2.py) | 128a (kept) with the rate models under the censoring regimes (129b) added to the forest, for AES deck v38. |
+| [`131a_build_bracket_datasets.R`](scripts/131a_build_bracket_datasets.R) | Shared patient-level inputs for the bracket analyses. |
+| [`131b_asm_balancing_bracket.R`](scripts/131b_asm_balancing_bracket.R) | ASM count, covariate balancing and discrimination under the bracket. |
+| [`131c_partition_bracket.R`](scripts/131c_partition_bracket.R) | Chromatin-accessibility and AlphaGenome partitions of the neutrophil-count PRS under the bracket. |
+| [`131d_fig_asm_bracket.py`](scripts/131d_fig_asm_bracket.py) | ASM-count figure of 92b (kept) with the Cox columns replaced by the bracket (131b). |
+| [`131e_fig_balance_bracket.py`](scripts/131e_fig_balance_bracket.py) | Forest for the covariate-balancing slide under the bracket (131b), replacing f_balance.png of 52a (kept). |
+| [`131f_benchmark_ladder_bracket.py`](scripts/131f_benchmark_ladder_bracket.py) | 70b (kept) with the two relapse rows of this study replaced by the bracket (131b). |
+| [`131g_fig_progenitor_bracket.py`](scripts/131g_fig_progenitor_bracket.py) | Forest of 122a (kept) for the combined counts-and-progenitor slide, with the relapse column replaced by the bracket (131c). |
+
+## 133–143: Prediction of 1 year of seizure freedom from a seizure-free visit
+
+| Script | Purpose |
+|---|---|
+| [`133a_fig_predict_seizure_free.py`](scripts/133a_fig_predict_seizure_free.py) | Figure for the prediction slide (133b). |
+| [`133b_predict_seizure_free_1y.R`](scripts/133b_predict_seizure_free_1y.R) | Prediction of remaining seizure-free for 1 year from a seizure-free visit. |
+| [`135a_fig_predict_seizure_free_known.py`](scripts/135a_fig_predict_seizure_free_known.py) | 133a (kept) for the model restricted to visits with a known last seizure date (135b). |
+| [`135b_predict_seizure_free_1y_known.R`](scripts/135b_predict_seizure_free_1y_known.R) | 133b (kept) restricted to seizure-free visits at which the time since the last seizure is known. |
+| [`136a_fig_predict_seizure_free_revised.py`](scripts/136a_fig_predict_seizure_free_revised.py) | 135a (kept) for the revised prediction model (136b). |
+| [`136b_predict_seizure_free_1y_revised.R`](scripts/136b_predict_seizure_free_1y_revised.R) | Revised prediction model. |
+| [`138a_fig_scenarios.py`](scripts/138a_fig_scenarios.py) | Patient-scenario figure for the prediction model (138b). |
+| [`138b_scenario_predictions.R`](scripts/138b_scenario_predictions.R) | Patient-scenario display of the prediction model of 136b. |
+| [`139a_fig_predict_sources.py`](scripts/139a_fig_predict_sources.py) | 136a (kept) with panel E redrawn. |
+| [`139b_model_learned.R`](scripts/139b_model_learned.R) | What the revised prediction model (136b) learned. |
+| [`140a_fig_predict_combined.py`](scripts/140a_fig_predict_combined.py) | Left-hand figure of the combined prediction slide of AES deck v48. |
+| [`141a_fig_markov_simple.py`](scripts/141a_fig_markov_simple.py) | 123a (kept) reduced to panels A-C for the simplified deck v49. |
+| [`141b_fig_dated_seizures_simple.py`](scripts/141b_fig_dated_seizures_simple.py) | 130a (kept) with the forest reduced to three rows. |
+| [`141c_fig_asm_simple.py`](scripts/141c_fig_asm_simple.py) | 131d (kept) reduced for the simplified deck v49. |
+| [`141d_benchmark_ladder_simple.py`](scripts/141d_benchmark_ladder_simple.py) | 131f (kept) with 12 rows in place of 23, for the simplified deck v49. |
+| [`142a_fig_predict_shap.py`](scripts/142a_fig_predict_shap.py) | 140a (kept) with the odds-ratio panel replaced by per-visit SHAP values (top six predictors) and the share of attribution by data source (142b). |
+| [`142b_shap_linear.R`](scripts/142b_shap_linear.R) | Exact SHAP values of the revised prediction model. |
+| [`143a_fig_predict_shap_wide.py`](scripts/143a_fig_predict_shap_wide.py) | Wide version of the prediction figure for AES deck v51. |
+
+## 145–146: Poster figures
+
+| Script | Purpose |
+|---|---|
+| [`145_poster_figures_aes2026.py`](scripts/145_poster_figures_aes2026.py) | Figures for the AES 2026 poster (3.243), drawn at poster scale (22-pt base font for a 16.6-in column) from aggregate results already in the repository. |
+| [`146_poster_figures_aes2026_v2.py`](scripts/146_poster_figures_aes2026_v2.py) | Figures for the second draft of the AES 2026 poster. |
+
 ## 80: Talk utilities
 
 | Script | Purpose |

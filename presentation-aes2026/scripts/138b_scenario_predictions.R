@@ -1,0 +1,20 @@
+# Patient-scenario display of the prediction model of 136b.
+src <- readLines("/path/to/project/analyses/immune_prs/136b_predict_seizure_free_1y_revised.R"); i <- grep("^ids <- unique\\(V\\$record_id\\); PR <- list", src)[1]; eval(parse(text = sub("136b_log.txt", "138b_log.txt", src[1:(i - 1)], fixed = TRUE))); set.seed(138); NBS <- 500
+cols <- c(CL, "prs"); D <- EV[dr == 1]; pp <- unique(D[, .(record_id, prs)]); cu <- quantile(pp$prs, c(1/3, 2/3)); pp[, third := cut(prs, c(-Inf, cu, Inf), labels = c("bottom", "middle", "top"))]; zm <- pp[, .(z = mean(prs)), by = third][order(third)]
+L(sprintf("\n=== 138 scenario: drug-resistant patients with evaluable visits %d; mean PRS of thirds %s; median age at index visits %.0f y; median epilepsy duration %.0f y; share female %.2f", nrow(pp), paste(sprintf("%+.2f", zm$z), collapse = " / "), 10 * median(D$age10), 10 * median(EV$dur10), mean(unique(EV[, .(record_id, female)])$female)))
+SCN <- CJ(tsl = c(0.5, 2), age = c(30, 60), third = c("bottom", "middle", "top"), sorted = FALSE); SCN <- merge(SCN, zm, by = "third", sort = FALSE)
+X <- SCN[, .(dr = 1, nasm = 2, ltsl = log(tsl), red = 0, lnrel = log1p(1), dur10 = median(EV$dur10), dmiss = 0, surg = 0, onset_young = 0, age10 = age / 10, female = mean(unique(EV[, .(record_id, female)])$female), prs = z)]
+m <- enet(TRN, cols); SCN$p <- pe(m, X, cols); sp <- split(TRN, by = "record_id"); up <- names(sp)
+## resampled copies of a patient keep the patient id, so they share an inner tuning fold (otherwise lambda is chosen on leaked data)
+BS <- sapply(seq_len(NBS), function(b) { d <- rbindlist(sp[sample(up, replace = TRUE)]); tryCatch(pe(enet(d, cols), X, cols), error = function(e) rep(NA_real_, nrow(X))) })
+SCN$lo <- apply(BS, 1, quantile, .025, na.rm = TRUE); SCN$hi <- apply(BS, 1, quantile, .975, na.rm = TRUE); fwrite(SCN, file.path(OUT, "138b_scenarios.csv"))
+L("-- predicted probability of remaining seizure-free for 1 year (model B of 136, fitted to all visits; patient bootstrap with refitting, ", NBS, ")"); L("   scenario: drug-resistant, 2 ASMs, none being reduced, 1 earlier relapse, median duration, no surgery, adult onset")
+for (r in seq_len(nrow(SCN))) L(sprintf("   last seizure %.1f y ago, age %d, PRS %-6s third (%+.2f SD): %.2f (%.2f-%.2f)", SCN$tsl[r], SCN$age[r], SCN$third[r], SCN$z[r], SCN$p[r], SCN$lo[r], SCN$hi[r]))
+for (tt in c(0.5, 2)) for (ag in c(30, 60)) { k <- which(SCN$tsl == tt & SCN$age == ag); dd <- BS[k[3], ] - BS[k[1], ]; L(sprintf("   difference top minus bottom third, last seizure %.1f y ago, age %d: %+.2f (%+.2f to %+.2f)", tt, ag, SCN$p[k[3]] - SCN$p[k[1]], quantile(dd, .025, na.rm = TRUE), quantile(dd, .975, na.rm = TRUE))) }
+# observed, drug-resistant index visits, by third of PRS and age below / at or above the median
+D <- merge(D, pp[, .(record_id, third)], by = "record_id"); am <- median(D$age10); D[, ageg := ifelse(age10 < am, "younger", "older")]; spd <- split(seq_len(nrow(D)), D$record_id); upd <- names(spd); OB <- list()
+L(sprintf("\n-- observed: proportion of index visits of drug-resistant patients followed by 1 year of seizure freedom (median age %.0f y)", 10 * am))
+for (ag in c("younger", "older", "all ages")) for (th in c("bottom", "middle", "top")) { sel <- D$third == th & (ag == "all ages" | D$ageg == ag); n <- sum(sel); np <- uniqueN(D$record_id[sel]); bs <- sapply(seq_len(1000), function(b) { ix <- unlist(spd[sample(upd, replace = TRUE)], use.names = FALSE); mean(D$y[ix][sel[ix]]) })
+  OB[[length(OB) + 1]] <- data.table(age = ag, third = th, visits = n, patients = np, prop = if (np < 5) NA else mean(D$y[sel]), lo = if (np < 5) NA else quantile(bs, .025, na.rm = TRUE), hi = if (np < 5) NA else quantile(bs, .975, na.rm = TRUE))
+  L(sprintf("   %-9s %-6s third: %s", ag, th, if (np < 5) "<5 patients" else sprintf("%.2f (%.2f-%.2f); %d visits, %d patients", mean(D$y[sel]), quantile(bs, .025, na.rm = TRUE), quantile(bs, .975, na.rm = TRUE), n, np))) }
+fwrite(rbindlist(OB), file.path(OUT, "138b_observed.csv")); close(log)
